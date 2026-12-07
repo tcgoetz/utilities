@@ -517,7 +517,7 @@ class DbObject():
 
     @classmethod
     def s_get_for_period(cls, session, start_ts, end_ts, selectable=None, not_none_col=None):
-        """Return all DB records matching the selection criteria."""
+        """Return all DB records matching the selection criteria in ascending time order."""
         query = cls._s_query(session, selectable or cls, cls.time_col, start_ts, end_ts)
         if not_none_col is not None:
             # filter does not use 'is not None'
@@ -531,18 +531,17 @@ class DbObject():
             return cls.s_get_for_period(session, start_ts, end_ts, selectable, not_none_col)
 
     @classmethod
-    def _get_for_day(cls, db, day_date, selectable=None, not_none_col=None):
+    def s_get_for_day(cls, session, day_date, selectable=None, not_none_col=None):
         """Return the values from a column for a given day."""
         start_ts = datetime.datetime.combine(day_date, datetime.time.min)
         end_ts = start_ts + datetime.timedelta(1)
-        return cls.s_get_for_period(db, start_ts, end_ts, selectable, not_none_col)
+        return cls.s_get_for_period(session, start_ts, end_ts, selectable, not_none_col)
 
     @classmethod
-    def get_for_day(cls, db, selectable, day_date, not_none_col=None):
+    def get_for_day(cls, db, day_date, selectable=None, not_none_col=None):
         """Return the values from a column for a given day."""
-        start_ts = datetime.datetime.combine(day_date, datetime.time.min)
-        end_ts = start_ts + datetime.timedelta(1)
-        return cls.get_for_period(db, start_ts, end_ts, selectable, not_none_col)
+        with db.managed_session() as session:
+            return cls.s_get_for_day(session, day_date, selectable, not_none_col)
 
     @classmethod
     def get_col_values(cls, db, get_col, match_col, match_value, start_ts=None, end_ts=None, ignore_le_zero=False):
